@@ -37,8 +37,10 @@ and tell the user to resolve it; never resolve conflicts inside /ship.
 2. Working diff outside the pipeline's own pre-implementation artifacts —
    `plans/`, `.scratch/`, `docs/superpowers/specs/`, and
    `.env`/`.gitignore` (the first-run branch may touch those) → Stage 6 if
-   the ship-review log ends in a `review-loop:` marker; otherwise
-   Stage 5 — when in doubt, re-review rather than skip review on a guess.
+   the ship-review log ends in a `review-loop:` marker whose recorded HEAD
+   and tree hash match the current tree (recompute both with Stage 5's
+   commands); otherwise, or with no recorded hash, Stage 5 — when in
+   doubt, re-review rather than skip review on a guess.
    A diff confined to those paths is not implementation output — fall
    through.
 3. Plan + sidecars in `plans/fixs/` → Stage 3 (auto-resume mid-review).

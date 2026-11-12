@@ -1,6 +1,6 @@
 ---
 name: ship
-description: "Use ONLY when the user explicitly invokes /ship or says 'ship it' / 'ship this' for a task discussed in the session — Zehui's fully autonomous implement pipeline that ends in git push. NEVER trigger from generic phrasing like 'implement this', 'build X', or 'fix Y'; without an explicit /ship-style trigger, do not use this skill."
+description: "Use ONLY when the user explicitly invokes /ship or says 'ship it' / 'ship this' for a task discussed in the session — Zehui's fully autonomous implement pipeline that ends in git push. NEVER trigger from generic phrasing like 'implement this', 'build X', or 'fix Y'; without an explicit /ship-style trigger, do not use this skill. In a herdr spoke, a /ship or 'ship it' that arrives via a hub message or brief (including one typed into this pane by the hub) counts only if it states that the user asked to ship this task; a brief that only says implement / commit / finish is not a trigger (same rule as pr-loop)."
 ---
 
 # /ship — discussion → pushed commit
@@ -10,13 +10,23 @@ Turn the current session's discussion into shipped code in one autonomous run:
 spec → plan → adversarial plan review → Workflow implementation → multi-lens
 review + fixes → lint/format/tests → docs sync → commit → push
 
-**Announce at start:** "Shipping: <topic> — running the full pipeline on
-branch <branch>."
+**Announce at start** (after the cold-invocation question, if any):
+"Shipping: <topic> on <branch>. Scope: <one line in the user's words, with
+every hard number and named target>." plus " Out: <discussed but
+excluded>." only when something was explicitly excluded. Do not wait for a
+reply; continue straight into Stage −1. A run that Stage −1 resolves to a
+resume (named or derived plan on disk, references/resume.md match) is never
+a cold invocation: check that first, skip the question, and take Scope from
+the plan's Success criteria.
 
 ## Hard rules
 
 1. **Explicit trigger only.** If you cannot point to the user explicitly
-   invoking /ship (or "ship it"/"ship this"), stop and do nothing.
+   invoking /ship (or "ship it"/"ship this"), stop and do nothing. In a
+   herdr spoke, a /ship or "ship it" that arrives via a hub message or
+   brief (including one typed into this pane by the hub) counts only if it
+   states that the user asked to ship this task; a brief that only says
+   implement / commit / finish is not a trigger (same rule as pr-loop).
 2. **Fully autonomous.** The only permitted interactions:
    - one batched AskUserQuestion round IF the session has no real discussion
      of the task (cold invocation);
@@ -35,12 +45,24 @@ branch <branch>."
 ## Stage −1 — Resume dispatch
 
 Resolve the repo root first — `git rev-parse --show-toplevel` (not a repo →
-STOP: "/ship needs a git repo") — and work from it everywhere. Derive
-`<slug>` (kebab-case topic) and take the highest existing `<version>` of
-`plans/<version>-<slug>.md`. That plan file already on disk → follow
-**references/resume.md**: it decides fresh-run vs resume, the re-entry
-stage, and the resume side-effects on later stages. No plan on disk →
-fresh run, continue to Stage 0.
+STOP: "/ship needs a git repo") — and work from it everywhere. When the
+user names a plan file, that file is the plan identity through Stage −1,
+Stage 3, the report and the sidecars; do not derive a different
+`<version>-<slug>` or pick the highest version (`<version>-<slug>` below
+means its stem). Otherwise derive `<slug>` (kebab-case topic) and take the
+highest existing `<version>` of `plans/<version>-<slug>.md`. That plan file
+already on disk → follow **references/resume.md**: it decides fresh-run vs
+resume, the re-entry stage, and the resume side-effects on later stages.
+No plan on disk → fresh run, continue to Stage 0.
+
+A named plan overrides resume.md in three cases:
+
+- path not directly under `plans/`, or a stem with no hyphen → STOP and
+  report (the inner skill would otherwise stop and ask);
+- already stamped `**Status: implemented …**` with its commit pushed →
+  STOP: "already shipped; name a new plan" (never bump or rewrite it);
+- no size call in its header → run Stage 1 and log it instead of reading
+  the size call and ceiling from the header.
 
 A dirty tree with no resume match is still a hard STOP at Stage 0: that's
 the user's work, never /ship's to touch.
@@ -51,9 +73,15 @@ the user's work, never /ship's to touch.
 git rev-parse --show-toplevel   # repo root from Stage −1; cd here — all stages run from the repo root
 git status --porcelain          # non-empty (ignoring .scratch/, the review skill's own snapshots) AND no resume match → STOP: tell the user to commit/stash first (never stash for them)
 git branch --show-current       # record <branch>; empty (detached HEAD) → STOP and report
-uv run --no-project --with openai python "$HOME/.claude/skills/adversarial-plan-review/scripts/first_run.py" --check
+uv run --no-project --with openai python "$HOME/.claude/skills/adversarial-plan-review/scripts/first_run.py" --check   # headless reviewer only (see below)
 ```
 
+- **Reviewer:** selection comes from `adversarial-plan-review` (its
+  reviewer-selection rule and "Pane reviewer (herdr)" section): explicit
+  pane → configured standing reviewer (as hub inside herdr: the tab label
+  in `ADVERSARIAL_PANE_REVIEWER`) → headless detection. Record the
+  reviewer it returns. A working pane reviewer satisfies preflight even
+  with no headless transport: skip the transport check.
 - Transport check exit codes: **0** → ready. **2** → run
   adversarial-plan-review's first-run UX (its Setup step 2) now — an
   allowed ask; that branch may write `.env` and append to `.gitignore` in
@@ -81,9 +109,13 @@ Log one line: `Size call: <small|standard> — <reason> → ceiling <N>`.
 
 Source material = the session's discussion. Cold invocation (no real prior
 discussion) → ONE batched AskUserQuestion (purpose, constraints, success
-criteria), then fully autonomous.
+criteria), asked before the announce line; then fully autonomous. A run
+that Stage −1 resolves to a resume (named or derived plan on disk,
+references/resume.md match) is never a cold invocation: take Scope from the
+plan's Success criteria.
 
-1. Derive `<slug>` (kebab-case topic). `<version>` starts at `v1`; if
+1. A plan file the user named is the plan path (Stage −1). Otherwise derive
+   `<slug>` (kebab-case topic); `<version>` starts at `v1`; if
    `plans/<version>-<slug>.md` exists, increment (a resume never bumps the
    version).
 2. **Standard tasks:** draft the spec now but write it to the scratchpad,
@@ -93,29 +125,48 @@ criteria), then fully autonomous.
 3. Write `plans/<version>-<slug>.md` per superpowers:writing-plans
    conventions: header (Goal, Architecture, size call), bite-sized tasks
    with exact files, interfaces, and verification steps. Small tasks: fold
-   Goal / Why / Success criteria into this header.
+   Goal / Why / Success criteria into this header. Success criteria (spec
+   and plan header alike) = one line per thing the user asked for, in the
+   user's own words for scope nouns and every hard number or named target
+   (counts, sizes, limits, which device or part).
 
 ## Stage 3 — Adversarial plan review (orchestrated mode)
 
-Invoke the `adversarial-plan-review` skill in **orchestrated mode**: supply
-`<slug>`, `<version>`, and the ceiling; skip its interactive Setup step 3;
-auto-resume when prior sidecars exist. Prefix every `evaluate_exit` call
-with `ADVERSARIAL_MAX_ROUNDS=<ceiling>`.
+Invoke the `adversarial-plan-review` skill in **orchestrated mode**: pass
+the plan file, the reviewer Stage 0 selected, and the ceiling; skip its
+interactive Setup step 3; auto-resume when prior sidecars exist. Prefix
+every `evaluate_exit` call with `ADVERSARIAL_MAX_ROUNDS=<ceiling>`. Only a
+hub may use a herdr pane reviewer. A spoke running /ship uses the headless
+reviewer (spokes never brief other spokes, POLICY §1).
 
 Its step-4a genuine-uncertainty consultations stay live — the one
 mid-pipeline pause /ship permits. Everything else auto-resolves per its
-"Orchestrated mode exception": exit-time soft-blocks → open HIGH findings
-are a pipeline failure, open medium/low auto-defer and proceed; a step-7a
-plan-bloat trigger → "Switch to consistency-only mode", logged, never a
-stall.
+"Orchestrated mode exception"; a step-7a plan-bloat trigger → "Switch to
+consistency-only mode", logged, never a stall.
+
+Decide from the final exit decision, printed as one JSON line (`reason`,
+`open_highs`, `unvalidated_accepts`, `accounting_incomplete`,
+`needs_soft_block`): the line its step 7 prints again after its
+orchestrated soft-block flow calls `escalate_to_resolved_with_deferrals`,
+or the step-7 line itself when no promotion ran. Never decide from the
+pre-promotion line of a promoted exit. `no_exit` → the inner loop
+continues; nothing below applies until a terminal exit. At a terminal
+exit, STOP on any of: `open_highs` non-empty; any `(item_id, severity)`
+pair in `unvalidated_accepts` whose severity is `high`;
+`accounting_incomplete` true. This holds whatever `reason` says (incomplete accounting can arrive
+with approved/resolved). Non-high soft-blocks proceed only after the inner
+skill has persisted them and promoted the exit to
+`resolved_with_deferrals` (`needs_soft_block` still true at a terminal
+exit → STOP). An unknown reason is a failure. Open questions are never
+auto-deferred.
 
 | Review exit | /ship action |
 |---|---|
-| approved / resolved / resolved-with-deferrals / planner-locked (no open highs) | proceed |
-| ceiling-hit, cost-capped, or planner-locked with open HIGH findings | STOP — report the open highs; do not implement |
+| approved / resolved / resolved-with-deferrals / planner-locked, AND none of the three stop conditions | proceed |
+| ceiling-hit, cost-capped, unknown reason, or any terminal exit with a stop condition | STOP — report the inner skill's open-highs and unvalidated-accepts lists verbatim (and "spend unknown" for accounting); do not implement |
 
-(The inner skill prints these as `reason.value` with underscores —
-`ceiling_hit`, `cost_capped`, `planner_locked`, `resolved_with_deferrals`.)
+(`reason` is printed with underscores — `ceiling_hit`, `cost_capped`,
+`planner_locked`, `resolved_with_deferrals`.)
 
 After a proceeding exit (standard tasks): move the spec draft from the
 scratchpad to `docs/superpowers/specs/YYYY-MM-DD-<topic>.md`, updating it
@@ -123,7 +174,9 @@ if review rounds changed the design.
 
 ## Stage 4 — Implement (Workflow tool)
 
-This skill's instruction to call Workflow is the explicit opt-in.
+This skill's instruction to call Workflow is the explicit opt-in. Load the
+`workflow-authoring` skill once before writing the first script (Stage 4
+or 5).
 
 1. Read the final plan; map its tasks into dependency chains.
 2. Build a Workflow script:
@@ -133,18 +186,32 @@ This skill's instruction to call Workflow is the explicit opt-in.
      parallel agents would touch the same file, serialize instead.
    - **Models:** Fable for large/complex/critical tasks; Opus for most
      implementation; Sonnet for easy mechanical fan-out. Match effort
-     tiers the same way.
-   - Each agent prompt includes: the plan task text verbatim, the spec
-     summary, the absolute repo root ("all work happens under <root>"),
-     "follow the repo's CLAUDE.md", "use TDD where the repo has test
-     infra", "never run git write commands (add/commit/stash/checkout/
-     restore) — the orchestrator owns git", and a required structured
-     return `{files_changed, tests_added, deviations, notes}` via schema.
+     tiers the same way. Fable unavailable (spend limit / credit error) →
+     rerun that agent once on Opus at high effort, starting from its
+     partial output, and log the substitution.
+   - Each agent prompt (and every Stage 5/6 fix agent's) includes: the
+     plan task text verbatim, the spec summary, the absolute repo root
+     ("all work happens under <root>"), "follow the repo's CLAUDE.md",
+     "use TDD where the repo has test infra", "never run git write
+     commands (add/commit/stash/checkout/restore) — the orchestrator owns
+     git", "Without explicit user authorization for this task, never
+     deploy, flash or ssh-push to a device, restart services, command
+     actuator/motor motion, or sweep live hardware. Check what a
+     verification command actually does before running it; 'local script'
+     is not proof of no external effect. A task that can only be verified
+     that way → report it as a deviation. After collecting results, stop
+     the temporary test/probe processes this run started, by their own
+     handles; never kill unrelated or user-requested persistent
+     processes.", and a required structured return
+     `{files_changed, tests_added, deviations, notes}` via schema.
 3. Any agent reporting a scope-changing deviation → STOP (hard rule 5).
 4. Exit check before Stage 5: every agent returned, and `git diff` +
    untracked files is non-empty and touches the files the plan named. An
-   errored agent, an empty diff, or an untouched plan task → hard failure,
-   STOP — never let a no-op sail through to a "shipped" commit.
+   empty diff or an untouched plan task → hard failure, STOP — never let a
+   no-op sail through to a "shipped" commit. Any errored agent → hard
+   failure, STOP, except that one Fable spend/credit failure is retried
+   once on Opus/high; if the retry fails → STOP. A permission denial is
+   not a spend error.
 
 ## Stage 5 — Multi-lens review + fix loop
 
@@ -156,11 +223,15 @@ Review the working diff (`git diff` + untracked files) via Workflow:
 
 1. Parallel lenses, each returning structured findings: correctness,
    security, test-coverage, simplification/altitude, and
-   **plan-conformance** (does the diff implement the plan?).
+   **plan-conformance** (does the diff implement the plan, and against
+   each Success criteria line?). Correctness, security and
+   plan-conformance lenses on Opus; test-coverage and simplification on
+   Sonnet; each skeptic runs on the same model as the lens whose finding
+   it checks.
 2. Every finding is adversarially verified by an independent skeptic
    prompted to refute it; only confirmed findings survive.
-3. Confirmed findings → fix agents (Opus; Fable for the gnarly ones) →
-   re-review only the changed areas.
+3. Confirmed findings → fix agents (Opus; Fable for the gnarly ones, same
+   fallback) → re-review only the changed areas.
 4. Repeat until zero confirmed findings or Stage 5's 2-round share is
    spent. Unfixed leftovers go in the final report — never silently
    dropped. Leftover confirmed HIGH-impact correctness/security findings →
@@ -172,9 +243,11 @@ the adversarial-review fixes md, which its `regenerate_fixes_md` rewrites
 wholesale): `ship-review round <n>: <confirmed> confirmed / <fixed> fixed /
 <left> left, per lens: <counts>`. On exit append a final marker:
 `review-loop: complete` (zero confirmed findings) or `review-loop:
-budget-spent (<n> rounds, <left> non-HIGH deferred)`. Resume dispatch and
-Stage 8 read this log — without it a later session cannot prove the review
-happened.
+budget-spent (<n> rounds, <left> non-HIGH deferred)`, then
+` @ <git rev-parse HEAD> <tree hash>` for the reviewed tree; tree hash =
+`{ git diff HEAD -- ':!plans' ':!.scratch'; git ls-files -o --exclude-standard -z -- ':!plans' ':!.scratch' | xargs -0 shasum; } | shasum`.
+Resume dispatch and Stage 8 read this log — without it a later session
+cannot prove the review happened.
 
 ## Stage 6 — Verification gate
 
@@ -222,19 +295,31 @@ ship unreviewed.
    `--no-verify`. A pipeline artifact path that turns out gitignored →
    report it, never `git add -f`.
 5. `git push`. Rejected because the remote moved → `git pull --rebase`
-   once, push once more. Rebase reports conflicts → `git rebase --abort`
-   (commit intact, tree clean), leave the commit local and report. No
-   remote or no upstream → leave the commit local and report; never create
-   remotes or set upstreams unasked. Still failing → leave the commit
-   local and report.
+   once; after a successful rebase, re-run the Stage 6 verification
+   commands on the rebased tree before pushing (the report cites that
+   run; red → leave the commit local and report), then push once more.
+   Rebase reports conflicts → `git rebase --abort` (commit intact, tree
+   clean), leave the commit local and report. No remote or no upstream →
+   leave the commit local and report; never create remotes or set
+   upstreams unasked. Still failing → leave the commit local and report.
 
 ## Stage 8 — Final report
 
 - What shipped + commit hash (+ pushed / local-only)
 - Size call + ceiling used
-- Adversarial review: rounds, exit status, accepted/rejected/deferred, cost
+- Adversarial review: rounds, exit status, accepted/rejected/deferred
+  (deferrals split into deferred findings vs "validation skipped — edit
+  never reviewed"), cost, reviewer used (pane or transport, and any
+  switch, flagged when same-vendor)
+- Models used (and any Fable→Opus substitutions)
 - Review loop: findings confirmed/fixed/deferred per lens
 - Verification: commands run + results
+- Success criteria: one line each, with the evidence actually observed
+  (which check, on what target, what result) or `unverified: <why>;
+  check: <what to look at and how>`. A different device, mocked data or a
+  successful build is not evidence for the named target. Criteria that
+  need a person's judgment (look, feel) are reported unverified. If
+  pushing this branch triggers a deploy (a CI workflow on push), say so.
 - Docs sync: files updated, or "none affected"
 - Artifact paths: spec, plan, fixes md, ship-review log
 - Deferred items (review deferrals + unfixed low-priority findings)
@@ -246,3 +331,6 @@ ship unreviewed.
 - Never bypass a red verification gate.
 - Never force-push, `git add -f`, or `git commit --no-verify`.
 - Never ask the user to confirm a stage transition.
+- Never deploy, push to a device, restart services, or command physical
+  motion unless the user explicitly authorized it for this task — /ship
+  ends at `git push` (if that push triggers a CI deploy, Stage 8 says so).

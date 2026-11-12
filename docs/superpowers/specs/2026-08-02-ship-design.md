@@ -151,7 +151,3 @@ skill-install-gating convention. It must never fire from generic phrasing like
 Dogfood: after building, run `/ship` on a real small task in a scratch or low-stakes
 repo and verify each stage transition, the no-commit-on-failure path, and the resume
 path (interrupt mid-pipeline, re-invoke).
-
-## Note
-
-`~/.claude/skills` is not a git repo, so this spec is saved but not committed.
