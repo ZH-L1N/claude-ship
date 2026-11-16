@@ -199,3 +199,17 @@ line, commit, push to `ZH-L1N/claude-ship`.
   print `exit_decision_summary(promoted)` after the promotion in orchestrated mode.
 - SKILL.md is above the ~300 target. Most of the growth is the quoted wording of
   changes 1, 2 and 4.
+
+## Post-review fixes (2026-11-15)
+
+Second-pass Codex review of `57c72bc`; findings 1 and 5 apply to this repo.
+
+- Finding 1 (open questions could vanish from the exit contract): Stage 3 now
+  reads `open_questions` from the final decision JSON (shared contract with
+  adversarial-plan-review's `exit_decision_summary`); non-empty or missing → STOP
+  at a terminal exit, and the STOP row reports that list verbatim (four stop
+  conditions).
+- Finding 5 (exhausted fix budget bypassed the review-hash guard): resume.md's
+  Stage 5 side-effect and SKILL.md Stage 5 go to Stage 6 at 0 remaining rounds
+  only when the last `review-loop:` marker matches the current tree; otherwise
+  STOP and report the exhausted budget. The round count is never reset.

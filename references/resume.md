@@ -55,4 +55,7 @@ and tell the user to resolve it; never resolve conflicts inside /ship.
   session-scoped and gone. If the spec file already exists in the repo,
   leave it; otherwise re-draft it from the reviewed plan.
 - Stage 5: rounds already spent = the highest `ship-review round <n>` in
-  the ship-review log; 0 remaining → straight to Stage 6.
+  the ship-review log; never reset that count. 0 remaining → Stage 6 only
+  when the last `review-loop:` marker's HEAD and tree hash match the
+  current tree; a missing or mismatched marker → STOP and report the
+  exhausted fix-round budget (the changed tree was never reviewed).

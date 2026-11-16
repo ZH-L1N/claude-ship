@@ -146,24 +146,24 @@ consistency-only mode", logged, never a stall.
 
 Decide from the final exit decision, printed as one JSON line (`reason`,
 `open_highs`, `unvalidated_accepts`, `accounting_incomplete`,
-`needs_soft_block`): the line its step 7 prints again after its
+`needs_soft_block`, `open_questions`): the line its step 7 prints again after its
 orchestrated soft-block flow calls `escalate_to_resolved_with_deferrals`,
 or the step-7 line itself when no promotion ran. Never decide from the
 pre-promotion line of a promoted exit. `no_exit` → the inner loop
 continues; nothing below applies until a terminal exit. At a terminal
 exit, STOP on any of: `open_highs` non-empty; any `(item_id, severity)`
 pair in `unvalidated_accepts` whose severity is `high`;
-`accounting_incomplete` true. This holds whatever `reason` says (incomplete accounting can arrive
+`accounting_incomplete` true; `open_questions` non-empty or missing (open
+questions are never auto-deferred). This holds whatever `reason` says (incomplete accounting can arrive
 with approved/resolved). Non-high soft-blocks proceed only after the inner
 skill has persisted them and promoted the exit to
 `resolved_with_deferrals` (`needs_soft_block` still true at a terminal
-exit → STOP). An unknown reason is a failure. Open questions are never
-auto-deferred.
+exit → STOP). An unknown reason is a failure.
 
 | Review exit | /ship action |
 |---|---|
-| approved / resolved / resolved-with-deferrals / planner-locked, AND none of the three stop conditions | proceed |
-| ceiling-hit, cost-capped, unknown reason, or any terminal exit with a stop condition | STOP — report the inner skill's open-highs and unvalidated-accepts lists verbatim (and "spend unknown" for accounting); do not implement |
+| approved / resolved / resolved-with-deferrals / planner-locked, AND none of the four stop conditions | proceed |
+| ceiling-hit, cost-capped, unknown reason, or any terminal exit with a stop condition | STOP — report the inner skill's open-highs, unvalidated-accepts and open-questions lists verbatim (and "spend unknown" for accounting); do not implement |
 
 (`reason` is printed with underscores — `ceiling_hit`, `cost_capped`,
 `planner_locked`, `resolved_with_deferrals`.)
@@ -247,7 +247,9 @@ budget-spent (<n> rounds, <left> non-HIGH deferred)`, then
 ` @ <git rev-parse HEAD> <tree hash>` for the reviewed tree; tree hash =
 `{ git diff HEAD -- ':!plans' ':!.scratch'; git ls-files -o --exclude-standard -z -- ':!plans' ':!.scratch' | xargs -0 shasum; } | shasum`.
 Resume dispatch and Stage 8 read this log — without it a later session
-cannot prove the review happened.
+cannot prove the review happened. A resumed Stage 5 whose 2-round share is
+spent and whose last marker does not match the current tree → STOP and
+report the exhausted budget; never skip review, never reset the count.
 
 ## Stage 6 — Verification gate
 

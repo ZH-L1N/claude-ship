@@ -7,3 +7,4 @@
 - 2026-08-03 15:08 | — | shipped | restructure: lean SKILL.md (294→248 lines) + resume detail extracted to references/resume.md; zero-semantics-change verified by 9 scenario probes + semantic diff
 - 2026-08-03 15:22 | — | note | repo created: github.com/ZH-L1N/claude-ship (private)
 - 2026-11-12 17:32 | v2 | shipped | insights hardening: Stage 3 exit contract matches inner stop signals, per-criterion evidence report, Fable→Opus spend fallback, side-effect boundary, scope echo, hub-relayed trigger rule, post-rebase re-verify, review marker bound to tree hash, named plan + pane reviewer hand-off
+- 2026-11-15 23:24 | v2 | shipped | post-review fixes: stop on open questions at Stage 3; changed tree with exhausted fix budget stops on resume
