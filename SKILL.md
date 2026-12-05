@@ -122,8 +122,8 @@ plan's Success criteria.
    NOT the repo — adversarial-plan-review's preflight requires a clean tree
    outside `plans/`. It lands in the repo at Stage 3 exit. Content:
    what/why, constraints, success criteria, out-of-scope.
-3. Write `plans/<version>-<slug>.md` per superpowers:writing-plans
-   conventions: header (Goal, Architecture, size call), bite-sized tasks
+3. Write `plans/<version>-<slug>.md` with this shape: header (Goal,
+   Architecture, size call), bite-sized tasks
    with exact files, interfaces, and verification steps. Small tasks: fold
    Goal / Why / Success criteria into this header. Success criteria (spec
    and plan header alike) = one line per thing the user asked for, in the
