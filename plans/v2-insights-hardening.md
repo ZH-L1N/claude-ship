@@ -202,7 +202,7 @@ line, commit, push to `ZH-L1N/claude-ship`.
 
 ## Post-review fixes (2026-11-15)
 
-Second-pass Codex review of `57c72bc`; findings 1 and 5 apply to this repo.
+Second-pass Codex review of `c69d634`; findings 1 and 5 apply to this repo.
 
 - Finding 1 (open questions could vanish from the exit contract): Stage 3 now
   reads `open_questions` from the final decision JSON (shared contract with
