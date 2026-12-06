@@ -360,8 +360,8 @@ Note (conscious cap): the no-commit-on-red path is verified by inspection of the
 ### Task 5: Memory entry
 
 **Files:**
-- Create: `/Users/zehui/.claude/projects/-Users-zehui-Documents-GitHub/memory/ship-skill.md`
-- Modify: `/Users/zehui/.claude/projects/-Users-zehui-Documents-GitHub/memory/MEMORY.md`
+- Create: `~/.claude/projects/<project-id>/memory/ship-skill.md`
+- Modify: `~/.claude/projects/<project-id>/memory/MEMORY.md`
 
 - [ ] **Step 1: Write the memory file**
 
