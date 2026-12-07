@@ -10,3 +10,4 @@
 - 2026-11-15 23:24 | v2 | shipped | post-review fixes: stop on open questions at Stage 3; changed tree with exhausted fix budget stops on resume
 - 2026-12-05 15:36 | — | shipped | Stage 2 plan step no longer depends on superpowers:writing-plans; fields unchanged
 - 2026-12-05 16:26 | — | note | repo is public | supersedes: 2026-08-03
+- 2026-12-08 12:01 | v2.2 | shipped | skill renamed to autoship: Claude Code reserves /ship for its built-in command; "ship it" still starts this pipeline

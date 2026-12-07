@@ -1,4 +1,4 @@
-# /ship resume dispatch (Stage −1 detail)
+# /autoship resume dispatch (Stage −1 detail)
 
 Read this when `plans/<version>-<slug>.md` for the current topic already
 exists on disk. It decides fresh-run vs resume and the re-entry stage.
@@ -26,7 +26,7 @@ Probe via git, not literal `.git/` paths (worktrees relocate them):
 `test -e "$(git rev-parse --git-path rebase-merge)"` — likewise
 `rebase-apply` and `MERGE_HEAD`; `--git-path` exits 0 either way, so test
 the printed path. Any hit → a rebase or merge is in progress → STOP loudly
-and tell the user to resolve it; never resolve conflicts inside /ship.
+and tell the user to resolve it; never resolve conflicts inside /autoship.
 
 ## Entry checks (first match wins)
 
@@ -50,7 +50,7 @@ and tell the user to resolve it; never resolve conflicts inside /ship.
 
 - Stage 0 still runs, but its clean-tree STOP is skipped — the diff is the
   pipeline's own output. A dirty tree with NO resume match is still a hard
-  STOP: that's the user's work, never /ship's to touch.
+  STOP: that's the user's work, never /autoship's to touch.
 - Stage 3 exit (standard tasks): the scratchpad spec draft from Stage 2 is
   session-scoped and gone. If the spec file already exists in the repo,
   leave it; otherwise re-draft it from the reviewed plan.
